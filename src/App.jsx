@@ -133,6 +133,56 @@ export default function App() {
       console.error('作成エラー:', err);
       alert('作成に失敗しました');
     }
+    console.log('Creating poll...', { newQuestion, validOptions: newOptions.filter(opt => opt.trim()) });
+  
+  if (!newQuestion.trim()) {
+    alert('質問を入力してください');
+    return;
+  }
+
+  const validOptions = newOptions.filter(opt => opt.trim());
+  if (validOptions.length < 2) {
+    alert('選択肢を2つ以上入力してください');
+    return;
+  }
+
+  try {
+    const pollId = `poll_${Date.now()}`;
+    const initialVotes = {};
+    validOptions.forEach(opt => {
+      initialVotes[opt.trim()] = 0;
+    });
+
+    console.log('Inserting data:', { pollId, question: newQuestion.trim(), options: validOptions.map(o => o.trim()), votes: initialVotes });
+
+    const { data, error } = await supabase
+      .from('polls')
+      .insert([{
+        id: pollId,
+        question: newQuestion.trim(),
+        options: validOptions.map(o => o.trim()),
+        votes: initialVotes,
+        is_active: false
+      }]);
+
+    console.log('Insert result:', { data, error });
+
+    if (error) {
+      console.error('Insert error:', error);
+      throw error;
+    }
+
+    setNewQuestion('');
+    setNewOptions(['', '']);
+    alert('新しいアンケートを作成しました！');
+    loadPolls();
+  } catch (err) {
+    console.error('作成エラー:', err);
+    alert('作成に失敗しました: ' + err.message);
+  }
+
+
+
   };
 
   // アンケートをアクティブ化
